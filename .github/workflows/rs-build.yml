@@ -87,6 +87,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v6
         with:
           name: termux-rs-apks
@@ -103,17 +104,4 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            set -x
-            ls apks
-            adb install apks/termux-app_rs1_x86_64.apk
-            adb shell pm list packages | grep net.termux
-            adb shell am start -n net.termux/com.termux.app.TermuxActivity
-            for i in $(seq 1 36); do
-              if adb shell run-as net.termux ls files/usr/bin/bash >/dev/null 2>&1; then echo BOOTSTRAP-READY; break; fi
-              sleep 5
-            done
-            adb shell run-as net.termux ls files/usr/bin/bash
-            adb shell "run-as net.termux sh -c 'export HOME=/data/data/net.termux/files/home PREFIX=/data/data/net.termux/files/usr PATH=\$PREFIX/bin:\$PATH LD_LIBRARY_PATH=\$PREFIX/lib; cd \$HOME; \$PREFIX/bin/bash -c \"echo RS-SHELL-OK; echo PREFIX=\$PREFIX; pwd; ls \$PREFIX/bin | head\"'"
-            adb shell "run-as net.termux sh -c 'export HOME=/data/data/net.termux/files/home PREFIX=/data/data/net.termux/files/usr PATH=\$PREFIX/bin:\$PATH LD_LIBRARY_PATH=\$PREFIX/lib; cd \$HOME; timeout 120 \$PREFIX/bin/apt update 2>&1 | tail -20; echo APT-UPDATE-EXIT=\$?' " || true
-            adb shell "run-as net.termux sh -c 'export HOME=/data/data/net.termux/files/home PREFIX=/data/data/net.termux/files/usr PATH=\$PREFIX/bin:\$PATH LD_LIBRARY_PATH=\$PREFIX/lib; cd \$HOME; timeout 180 \$PREFIX/bin/apt install -y hello 2>&1 | tail -30; echo APT-INSTALL-EXIT=\$?; ls -l \$PREFIX/bin/hello 2>&1'" || true
+          script: bash tools/rs_emulator_test.sh
